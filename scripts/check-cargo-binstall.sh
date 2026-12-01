@@ -7,7 +7,8 @@
 #     `# vX.Y.Z` comment on its `uses:` line;
 #   - such a use with no version while that comment is older than v1.29.0;
 #   - a step that runs `cargo binstall` with no `GITHUB_TOKEN` in its own `env:`
-#     or its job's;
+#     or its job's, or with one that is not the job token, `${{ github.token }}`
+#     or `${{ secrets.GITHUB_TOKEN }}`;
 #   - a job that runs `cargo binstall` with that token and declares no read-only
 #     permissions: its own `permissions:`, or without one the workflow's, must be
 #     `read-all` or hold only `read` and `none`.
@@ -19,7 +20,9 @@
 # rate limit, where a 403 stalls the step. Both pass every run until a new
 # release or a spent limit reaches a caller. binstall is a downloaded tool, and
 # a job that declares no permissions takes its caller's grant, so a caller that
-# grants write would hand binstall a write token with every step green.
+# grants write would hand binstall a write token with every step green. A job's
+# permissions limit the job token alone, so any other secret reaches binstall
+# with everything that secret grants.
 #
 # Exit codes: 0 = every use, step, and job holds the rule, 1 = one does not
 # (each named), 2 = yq is missing, or a use's comment names no vX.Y.Z version.
@@ -86,15 +89,23 @@ for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
   rows=$(yq -r "$each_step"'
     | select((.run // "") | split("\n") | map(select(test("^\s*#") | not)) | join("\n")
         | test("(^|[^\w-])cargo(\s+\+\S+)?\s+binstall(\s|$)"))
-    | [$job, line, (.env.GITHUB_TOKEN // $job_token) != "", $read_only, .name // "unnamed"]
+    | ((.env.GITHUB_TOKEN // $job_token) | tostring) as $token
+    | [$job, line, $token != "",
+        ($token | test("^\$\{\{\s*(github\.token|secrets\.GITHUB_TOKEN)\s*\}\}$")),
+        $read_only, .name // "unnamed"]
     | join("|")' "$wf")
   reported=' '
-  while IFS='|' read -r job line has_token read_only name; do
+  while IFS='|' read -r job line has_token is_job_token read_only name; do
     [ -n "$job" ] || continue
     runs=$((runs + 1))
     if [ "$has_token" != true ]; then
       fail "$wf:$line job $job: step '$name' runs cargo binstall with no GITHUB_TOKEN in its env or its job's"
-    elif [ "$read_only" != true ] && [[ "$reported" != *" $job "* ]]; then
+      continue
+    fi
+    if [ "$is_job_token" != true ]; then
+      fail "$wf:$line job $job: step '$name' runs cargo binstall with a GITHUB_TOKEN that is not the job token, so the job's permissions do not limit it"
+    fi
+    if [ "$read_only" != true ] && [[ "$reported" != *" $job "* ]]; then
       fail "$wf job $job: runs cargo binstall with a token and declares no read-only permissions, so a caller's write grant reaches binstall"
       reported+="$job "
     fi
@@ -112,4 +123,4 @@ EOF
   exit 1
 fi
 
-echo "OK: $uses cargo-binstall uses install the version their pin names, and $runs cargo binstall steps get a read-only GITHUB_TOKEN"
+echo "OK: $uses cargo-binstall uses install the version their pin names, and $runs cargo binstall steps get a read-only job token"
