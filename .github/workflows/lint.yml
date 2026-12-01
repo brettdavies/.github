@@ -108,8 +108,9 @@ jobs:
         run: bash scripts/check-rust-ci-jobs.sh
 
   # Holds each cargo-binstall use to the version its pin names, and each
-  # install to the job token. An unnamed version or a missing token passes a
-  # caller's run until a new release or a spent rate limit reaches it.
+  # install to a job token that only reads. No run fails on an unnamed version,
+  # a missing token, or a job that takes its caller's write grant until the day
+  # it matters, so only this check reports one.
   cargo-binstall:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
