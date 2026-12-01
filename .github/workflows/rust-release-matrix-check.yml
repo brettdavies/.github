@@ -113,6 +113,8 @@ jobs:
 
       - name: Install cross
         if: matrix.cross
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo binstall cross --version 0.2.5 --no-confirm --force
 
       # cross asks `cargo metadata` on the host before it starts its image, and
