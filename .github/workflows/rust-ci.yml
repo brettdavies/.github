@@ -591,6 +591,10 @@ jobs:
     if: ${{ inputs.anc_version != '' && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'anc')) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    # cargo binstall gets this job's token, so the job caps it at read
+    # whatever the caller grants.
+    permissions:
+      contents: read
     env:
       ANC_VERSION: ${{ inputs.anc_version }}
       ANC_BIN: ${{ inputs.anc_bin }}
@@ -750,6 +754,10 @@ jobs:
     if: inputs.test_runner == 'nextest'
     runs-on: ubuntu-22.04
     timeout-minutes: 20
+    # cargo binstall gets this job's token, so the job caps it at read
+    # whatever the caller grants.
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
