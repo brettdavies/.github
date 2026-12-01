@@ -5,9 +5,9 @@
 #
 #   - a `cargo-bins/cargo-binstall` use with no `with: version:`, or with one
 #     that differs from the `# vX.Y.Z` comment on its `uses:` line;
-#   - a step that runs `cargo binstall` with no `GITHUB_TOKEN` in its own `env:`
-#     or its job's, or with one that is not the job token, `${{ github.token }}`
-#     or `${{ secrets.GITHUB_TOKEN }}`;
+#   - a step that runs `cargo binstall`, or the `cargo-binstall` binary, with no
+#     `GITHUB_TOKEN` in its own `env:` or its job's, or with one that is not the
+#     job token, `${{ github.token }}` or `${{ secrets.GITHUB_TOKEN }}`;
 #   - a job that runs `cargo binstall` with that token and declares no read-only
 #     permissions: its own `permissions:`, or without one the workflow's, must be
 #     `read-all` or hold only `read` and `none`.
@@ -78,7 +78,7 @@ for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
   # A comment line inside `run:` names the command without running it.
   rows=$(yq -r "$each_step"'
     | select((.run // "") | split("\n") | map(select(test("^\s*#") | not)) | join("\n")
-        | test("(^|[^\w-])cargo(\s+\+\S+)?\s+binstall(\s|$)"))
+        | test("(^|[^\w-])cargo(-binstall|(\s+\+\S+)?\s+binstall)(\s|$)"))
     | ((.env.GITHUB_TOKEN // $job_token) | tostring) as $token
     | [$job, line, $token != "",
         ($token | test("^\$\{\{\s*(github\.token|secrets\.GITHUB_TOKEN)\s*\}\}$")),
