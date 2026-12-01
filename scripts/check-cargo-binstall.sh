@@ -3,9 +3,8 @@
 #
 # Fails when a workflow in `.github/workflows/` has:
 #
-#   - a `cargo-bins/cargo-binstall` use whose `with: version:` differs from the
-#     `# vX.Y.Z` comment on its `uses:` line;
-#   - such a use with no version while that comment is older than v1.29.0;
+#   - a `cargo-bins/cargo-binstall` use with no `with: version:`, or with one
+#     that differs from the `# vX.Y.Z` comment on its `uses:` line;
 #   - a step that runs `cargo binstall` with no `GITHUB_TOKEN` in its own `env:`
 #     or its job's, or with one that is not the job token, `${{ github.token }}`
 #     or `${{ secrets.GITHUB_TOKEN }}`;
@@ -13,9 +12,10 @@
 #     permissions: its own `permissions:`, or without one the workflow's, must be
 #     `read-all` or hold only `read` and `none`.
 #
-# Why the rule exists: before v1.29.0 the action downloads the newest binstall
-# release unless `version` is set, so its SHA pin fixes the install script and
-# not the binary the script installs. binstall reads `GITHUB_TOKEN` for its
+# Why the rule exists: the action's SHA pin fixes its install script, not the
+# binary the script downloads. Without `version`, the script takes the newest
+# release before v1.29.0, and from v1.29.0 its own version with the newest as
+# the fallback when that download fails. binstall reads `GITHUB_TOKEN` for its
 # GitHub API lookups, and without it each lookup shares the runner's anonymous
 # rate limit, where a 403 stalls the step. Both pass every run until a new
 # release or a spent limit reaches a caller. binstall is a downloaded tool, and
@@ -34,14 +34,6 @@ if ! command -v yq >/dev/null 2>&1; then
   echo "FAIL: yq is required to read the workflows" >&2
   exit 2
 fi
-
-# From this release the action installs its own version when none is named.
-self_versioned=1.29.0
-
-# True when version $1 is older than version $2.
-older() {
-  [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | sed -n 1p)" = "$1" ]
-}
 
 failures=0
 fail() {
@@ -76,12 +68,10 @@ for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
       exit 2
     fi
     pin=${BASH_REMATCH[1]}
-    if [ -n "$version" ]; then
-      if [ "${version#v}" != "$pin" ]; then
-        fail "$wf:$line job $job: cargo-binstall is given version '$version', and its pin is v$pin"
-      fi
-    elif older "$pin" "$self_versioned"; then
-      fail "$wf:$line job $job: cargo-binstall names no version, and the action pinned at v$pin then installs the newest release"
+    if [ -z "$version" ]; then
+      fail "$wf:$line job $job: cargo-binstall names no version, so the action pinned at v$pin can install another release"
+    elif [ "${version#v}" != "$pin" ]; then
+      fail "$wf:$line job $job: cargo-binstall is given version '$version', and its pin is v$pin"
     fi
   done <<<"$rows"
 
@@ -116,9 +106,9 @@ if [ "$failures" -gt 0 ]; then
   cat >&2 <<'EOF'
 
 Set each cargo-binstall use's `with: version:` to the version in its pin's
-comment (an action at v1.29.0 or later may name none), give each step that runs
-cargo binstall `GITHUB_TOKEN: ${{ github.token }}` in its `env:`, and give its
-job a `permissions:` block that only reads, such as `contents: read`.
+comment, give each step that runs cargo binstall
+`GITHUB_TOKEN: ${{ github.token }}` in its `env:`, and give its job a
+`permissions:` block that only reads, such as `contents: read`.
 EOF
   exit 1
 fi
