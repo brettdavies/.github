@@ -639,7 +639,7 @@ jobs:
         # The pin fixes the action's script; the script downloads the latest
         # release unless the version is named.
         with:
-          version: 1.26.2
+          version: 1.28.0
 
       # install-prebuilt installs a prebuilt binary only and is shared with
       # Install cargo-nextest. A stalled release-asset check costs binstall
@@ -788,7 +788,7 @@ jobs:
         # The pin fixes the action's script; the script downloads the latest
         # release unless the version is named.
         with:
-          version: 1.26.2
+          version: 1.28.0
 
       # binstall's source fallback, which install-prebuilt disables, would
       # also run cargo install without --locked, which nextest refuses to

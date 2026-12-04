@@ -362,7 +362,7 @@ jobs:
         # The pin fixes the action's script; the script downloads the latest
         # release unless the version is named.
         with:
-          version: 1.26.2
+          version: 1.28.0
 
       - name: Install cross
         if: matrix.cross
