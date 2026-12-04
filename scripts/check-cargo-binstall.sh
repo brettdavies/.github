@@ -3,8 +3,8 @@
 #
 # Fails when a workflow in `.github/workflows/` has:
 #
-#   - a `cargo-bins/cargo-binstall` use with no `with: version:`, or with one
-#     that differs from the `# vX.Y.Z` comment on its `uses:` line;
+#   - a `cargo-bins/cargo-binstall` use whose `# vX.Y.Z` comment names a release
+#     older than v1.29.0, or that is given a `with: version:`;
 #   - a step that runs `cargo binstall`, or the `cargo-binstall` binary, with no
 #     `GITHUB_TOKEN` in its own `env:` or its job's, or with one that is not the
 #     job token, `${{ github.token }}` or `${{ secrets.GITHUB_TOKEN }}`;
@@ -12,10 +12,13 @@
 #     permissions: its own `permissions:`, or without one the workflow's, must be
 #     `read-all` or hold only `read` and `none`.
 #
-# Why the rule exists: the action's SHA pin fixes its install script, not the
-# binary the script downloads. Without `version`, the script takes the newest
-# release before v1.29.0, and from v1.29.0 its own version with the newest as
-# the fallback when that download fails. binstall reads `GITHUB_TOKEN` for its
+# Why the rule exists: from v1.29.0 the action installs the release its SHA pin
+# names when it is given no `version`; before it, the script takes the newest
+# release whatever the pin. A `version` input repeats the pin's tag, and
+# Dependabot moves the pin and its comment but never the input, so every bump
+# would leave the two disagreeing. When the pinned release cannot be
+# downloaded, the v1.29.0 script installs the newest release instead, which is
+# the one case the pin does not hold. binstall reads `GITHUB_TOKEN` for its
 # GitHub API lookups, and without it each lookup shares the runner's anonymous
 # rate limit, where a 403 stalls the step. Both pass every run until a new
 # release or a spent limit reaches a caller. binstall is a downloaded tool, and
@@ -68,10 +71,11 @@ for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
       exit 2
     fi
     pin=${BASH_REMATCH[1]}
-    if [ -z "$version" ]; then
-      fail "$wf:$line job $job: cargo-binstall names no version, so the action pinned at v$pin can install another release"
-    elif [ "${version#v}" != "$pin" ]; then
-      fail "$wf:$line job $job: cargo-binstall is given version '$version', and its pin is v$pin"
+    if [ "$(printf '%s\n' 1.29.0 "$pin" | sort -V | head -n 1)" != 1.29.0 ]; then
+      fail "$wf:$line job $job: cargo-binstall is pinned at v$pin, which installs the newest release; pin v1.29.0 or later"
+    fi
+    if [ -n "$version" ]; then
+      fail "$wf:$line job $job: cargo-binstall is given version '$version', which Dependabot never moves with the pin; remove \`with: version:\`"
     fi
   done <<<"$rows"
 
@@ -105,12 +109,12 @@ done
 if [ "$failures" -gt 0 ]; then
   cat >&2 <<'EOF'
 
-Set each cargo-binstall use's `with: version:` to the version in its pin's
-comment, give each step that runs cargo binstall
+Pin each cargo-binstall use at v1.29.0 or later with no `with: version:`,
+give each step that runs cargo binstall
 `GITHUB_TOKEN: ${{ github.token }}` in its `env:`, and give its job a
 `permissions:` block that only reads, such as `contents: read`.
 EOF
   exit 1
 fi
 
-echo "OK: $uses cargo-binstall uses install the version their pin names, and $runs cargo binstall steps get a read-only job token"
+echo "OK: $uses cargo-binstall uses install the release their pin names, and $runs cargo binstall steps get a read-only job token"
