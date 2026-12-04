@@ -107,6 +107,18 @@ jobs:
       - name: Check rust-ci's job ids
         run: bash scripts/check-rust-ci-jobs.sh
 
+  # Holds each cargo-binstall use to the version its pin names, and each
+  # install to a job token that only reads. No run fails on an unnamed version,
+  # a missing token, or a job that takes its caller's write grant until the day
+  # it matters, so only this check reports one.
+  cargo-binstall:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check cargo-binstall's version and token
+        run: bash scripts/check-cargo-binstall.sh
+
   # Lint-basics callers reach the plan-frontmatter action only through @main,
   # so this job runs the checker's tests, the pinned yq download, and the
   # action itself from the PR's tree, on a passing and a failing plan.
