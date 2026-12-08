@@ -1,0 +1,13 @@
+name: shellcheck
+description: >-
+  Install the pinned shellcheck release, checked against a SHA-256, ahead of
+  any other shellcheck on PATH for the job's later steps.
+
+runs:
+  using: composite
+  steps:
+    - name: Install shellcheck
+      shell: bash
+      run: |
+        bash "$GITHUB_ACTION_PATH/install-shellcheck.sh" "$RUNNER_TEMP/shellcheck"
+        echo "$RUNNER_TEMP/shellcheck" >> "$GITHUB_PATH"

@@ -126,8 +126,7 @@ jobs:
           globs: ${{ inputs.markdownlint-globs }}
 
   # For a repository with shell scripts and no Rust (skill bundles), which
-  # rust-ci.yml's Shellcheck job never reaches. The hosted runner images ship
-  # shellcheck; the install covers a self-hosted label that does not.
+  # rust-ci.yml's Shellcheck job never reaches.
   shellcheck:
     if: ${{ inputs.shellcheck }}
     runs-on: ${{ inputs.runs-on }}
@@ -135,16 +134,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install shellcheck
+        uses: brettdavies/.github/actions/shellcheck@main
       - name: shellcheck
         env:
           FILES: ${{ inputs.shellcheck-files }}
           SEVERITY: ${{ inputs.shellcheck-severity }}
         run: |
           set -euo pipefail
-          if ! command -v shellcheck >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y shellcheck
-          fi
           shellcheck --version
           read -ra pathspecs <<< "$FILES"
           if [ "${#pathspecs[@]}" -eq 0 ]; then
