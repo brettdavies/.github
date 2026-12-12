@@ -162,7 +162,7 @@ jobs:
 
               # Dedup: same repo+sha appears in many workflows
               key="$repo@$sha"
-              if printf '%s\n' "${processed[@]}" | grep -qxF "$key"; then
+              if grep -qxF "$key" < <(printf '%s\n' "${processed[@]}"); then
                 continue
               fi
               processed+=("$key")

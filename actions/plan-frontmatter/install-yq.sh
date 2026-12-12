@@ -13,7 +13,8 @@ set -euo pipefail
 dest=${1:?usage: install-yq.sh DIR}
 
 if command -v yq >/dev/null 2>&1 \
-  && yq --version 2>&1 | grep -Eq 'mikefarah/yq.* version v?4\.'; then
+  && yq_version=$(yq --version 2>&1) \
+  && grep -Eq 'mikefarah/yq.* version v?4\.' <<<"$yq_version"; then
   command -v yq
   exit 0
 fi

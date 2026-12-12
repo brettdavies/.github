@@ -555,7 +555,7 @@ jobs:
           mkdir -p "$STAGING"
           cp "target/${TARGET}/release/${BINARY}" "$STAGING/"
           cp LICENSE-MIT LICENSE-APACHE README.md "$STAGING/"
-          cp -r completions "$STAGING/"
+          cp -R completions "$STAGING/"
           if [[ "$TARGET" == *windows* ]]; then
             7z a "${STAGING}.zip" "$STAGING"
           else

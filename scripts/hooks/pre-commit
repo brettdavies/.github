@@ -10,15 +10,15 @@ set -euo pipefail
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 
-if echo "$staged" | grep -qE '^(\.github/workflows/.*\.ya?ml|\.github/runner-labels\.env|README\.md)$'; then
+if grep -qE '^(\.github/workflows/.*\.ya?ml|\.github/runner-labels\.env|README\.md)$' <<<"$staged"; then
   bash scripts/check-runner-labels.sh
 fi
 
-if echo "$staged" | grep -qE '^(\.github/workflows/.*\.ya?ml|README\.md)$'; then
+if grep -qE '^(\.github/workflows/.*\.ya?ml|README\.md)$' <<<"$staged"; then
   bash scripts/check-release-error-docs.sh
 fi
 
-if echo "$staged" | grep -qE '^\.github/workflows/.*\.ya?ml$'; then
+if grep -qE '^\.github/workflows/.*\.ya?ml$' <<<"$staged"; then
   if command -v actionlint >/dev/null 2>&1; then
     actionlint
   else
@@ -36,7 +36,7 @@ if echo "$staged" | grep -qE '^\.github/workflows/.*\.ya?ml$'; then
   fi
 fi
 
-if echo "$staged" | grep -qE '^actions/plan-frontmatter/'; then
+if grep -qE '^actions/plan-frontmatter/' <<<"$staged"; then
   if command -v python3 >/dev/null 2>&1 && command -v yq >/dev/null 2>&1; then
     python3 -B -m unittest discover -s actions/plan-frontmatter -p 'test_*.py'
   else
@@ -44,7 +44,7 @@ if echo "$staged" | grep -qE '^actions/plan-frontmatter/'; then
   fi
 fi
 
-if echo "$staged" | grep -qE '^(actions/actionlint/|README\.md$)'; then
+if grep -qE '^(actions/actionlint/|README\.md$)' <<<"$staged"; then
   if command -v python3 >/dev/null 2>&1; then
     python3 -B -m unittest discover -s actions/actionlint -p 'test_*.py'
   else
@@ -52,7 +52,7 @@ if echo "$staged" | grep -qE '^(actions/actionlint/|README\.md$)'; then
   fi
 fi
 
-if echo "$staged" | grep -qE '\.md$'; then
+if grep -qE '\.md$' <<<"$staged"; then
   if command -v markdownlint-cli2 >/dev/null 2>&1; then
     echo "$staged" | grep -E '\.md$' | tr '\n' '\0' | xargs -0 markdownlint-cli2
   else
