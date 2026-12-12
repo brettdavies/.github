@@ -400,7 +400,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install shellcheck
-        timeout-minutes: 1 # slowest healthy run: 2 s
+        timeout-minutes: 1 # slowest healthy run: 1 s
         uses: brettdavies/.github/actions/shellcheck@main
 
       - name: Run shellcheck
