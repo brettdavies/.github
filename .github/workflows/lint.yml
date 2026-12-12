@@ -248,7 +248,7 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/actionlint-tools/actionlint" -version | grep -Fx 1.7.11
-          "$RUNNER_TEMP/actionlint-tools/shellcheck" --version | grep -Fx 'version: 0.11.0'
+          "$RUNNER_TEMP/actionlint-tools/shellcheck" --version | grep -Fx 'version: 0.12.0'
       - name: Action accepts a digest as GitHub prints it
         uses: ./actions/actionlint
         with:
@@ -259,6 +259,21 @@ jobs:
         env:
           ACTIONLINT_TEST_TOOLS: ${{ runner.temp }}/actionlint-tools
         run: python3 -B -m unittest discover -s actions/actionlint -p 'test_*.py' -k RealActionlintTest -v
+      # The runner image ships its own shellcheck, so the action has to put the
+      # pinned one ahead of it on PATH.
+      - name: Shellcheck action installs the pinned release
+        uses: ./actions/shellcheck
+      - name: The pinned shellcheck is the one on PATH
+        env:
+          EXPECTED: ${{ runner.temp }}/shellcheck/shellcheck
+        run: |
+          set -euo pipefail
+          found=$(command -v shellcheck)
+          if [ "$found" != "$EXPECTED" ]; then
+            echo "::error title=shellcheck action::shellcheck on PATH is ${found}, expected ${EXPECTED}"
+            exit 1
+          fi
+          shellcheck --version | grep -Fx 'version: 0.12.0'
 
   # The required check. It carries the self-test's result, so a gate that stops
   # failing on a finding cannot pass here, and it runs whatever the self-test did

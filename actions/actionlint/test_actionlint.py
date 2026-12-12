@@ -1,4 +1,4 @@
-"""Tests for install-actionlint.sh and run-actionlint.sh.
+"""Tests for install-actionlint.sh, run-actionlint.sh, and install-shellcheck.sh.
 
 Run: python3 -B -m unittest discover -s actions/actionlint
 
@@ -22,6 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INSTALL = HERE / "install-actionlint.sh"
+SHELLCHECK_INSTALL = HERE.parent / "shellcheck" / "install-shellcheck.sh"
 RUN = HERE / "run-actionlint.sh"
 ROOT = HERE.parent.parent
 README = ROOT / "README.md"
@@ -74,6 +75,22 @@ def tar_bytes(mode, name, content):
         info.mode = 0o755
         archive.addfile(info, io.BytesIO(content))
     return buffer.getvalue()
+
+
+def patched_actions(tmp, shellcheck_sha256):
+    """Copy both installers into tmp/actions, the x86_64 shellcheck checksum replaced."""
+    actions = tmp / "actions"
+    (actions / "actionlint").mkdir(parents=True)
+    (actions / "shellcheck").mkdir()
+    shutil.copy(INSTALL, actions / "actionlint" / "install-actionlint.sh")
+    script, count = re.subn(
+        r"(sha256=)[0-9a-f]{64}(\n\s+;;\n\s+Linux-aarch64)",
+        rf"\g<1>{shellcheck_sha256}\g<2>",
+        SHELLCHECK_INSTALL.read_text(),
+    )
+    assert count == 1, "install-shellcheck.sh no longer has one x86_64 checksum line"
+    (actions / "shellcheck" / "install-shellcheck.sh").write_text(script)
+    return actions
 
 
 class StubbedTest(unittest.TestCase):
@@ -181,14 +198,14 @@ class InstallTest(StubbedTest):
         digest = hashlib.sha256(self.actionlint_archive).hexdigest()
         result = self.install(version="0.0.1", sha256=digest.upper())
         self.assertEqual(result.returncode, 1)
-        self.assertIn("shellcheck-v0.11.0.linux.x86_64.tar.xz has sha256", result.stderr)
+        self.assertIn("shellcheck-v0.12.0.linux.x86_64.tar.xz has sha256", result.stderr)
         self.assert_nothing_installed()
 
     def test_digest_as_github_prints_it_is_accepted(self):
         digest = hashlib.sha256(self.actionlint_archive).hexdigest()
         result = self.install(version="0.0.1", sha256=f"sha256:{digest}")
         self.assertNotIn("is not 64 hexadecimal characters", result.stderr)
-        self.assertIn("shellcheck-v0.11.0.linux.x86_64.tar.xz has sha256", result.stderr)
+        self.assertIn("shellcheck-v0.12.0.linux.x86_64.tar.xz has sha256", result.stderr)
 
     def test_prefix_alone_is_not_a_checksum(self):
         result = self.install(version="0.0.1", sha256="sha256:abc")
@@ -204,17 +221,11 @@ class InstallTest(StubbedTest):
 
     @unittest.skipUnless(shutil.which("xz"), "xz is not installed")
     def test_installs_both_tools_when_every_checksum_matches(self):
-        shellcheck_archive = tar_bytes("w:xz", "shellcheck-v0.11.0/shellcheck", b"#!/bin/sh\necho shellcheck-from-archive\n")
+        shellcheck_archive = tar_bytes("w:xz", "shellcheck-v0.12.0/shellcheck", b"#!/bin/sh\necho shellcheck-from-archive\n")
         (self.stubs / "shellcheck.archive").write_bytes(shellcheck_archive)
-        script = re.sub(
-            r"(shellcheck_sha256=)[0-9a-f]{64}(\n\s+;;\n\s+Linux-aarch64)",
-            rf"\g<1>{hashlib.sha256(shellcheck_archive).hexdigest()}\g<2>",
-            INSTALL.read_text(),
-        )
-        patched = self.tmp / "install-actionlint.sh"
-        patched.write_text(script)
+        patched = patched_actions(self.tmp, hashlib.sha256(shellcheck_archive).hexdigest())
         result = subprocess.run(
-            ["bash", str(patched), str(self.dest)],
+            ["bash", str(patched / "actionlint" / "install-actionlint.sh"), str(self.dest)],
             env={
                 **self.env,
                 "ACTIONLINT_VERSION": "0.0.1",
@@ -481,6 +492,64 @@ class ContractTest(unittest.TestCase):
         passed = set(re.findall(r"^\s+([\w-]+):", call.group(1), re.M))
         self.assertEqual(passed, {"version", "sha256"})
         self.assertLessEqual(passed, declared)
+
+
+@unittest.skipUnless(shutil.which("sha256sum"), "sha256sum is not installed")
+class ShellcheckInstallTest(StubbedTest):
+    def setUp(self):
+        super().setUp()
+        write_executable(self.stubs / "curl", CURL_STUB)
+        write_executable(self.stubs / "uname", UNAME_STUB)
+        self.dest = self.tmp / "dest"
+        self.archive = tar_bytes("w:xz", "shellcheck-v0.12.0/shellcheck", b"#!/bin/sh\necho shellcheck-from-archive\n")
+        (self.stubs / "shellcheck.archive").write_bytes(self.archive)
+
+    def install(self, script=SHELLCHECK_INSTALL, **env):
+        return subprocess.run(
+            ["bash", str(script), str(self.dest)],
+            env={**self.env, **env},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def downloads(self):
+        log = self.stubs / "curl.log"
+        return log.read_text().splitlines() if log.exists() else []
+
+    @unittest.skipUnless(shutil.which("xz"), "xz is not installed")
+    def test_installs_the_pinned_release_when_its_checksum_matches(self):
+        patched = patched_actions(self.tmp, hashlib.sha256(self.archive).hexdigest())
+        result = self.install(patched / "shellcheck" / "install-shellcheck.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.downloads(),
+            ["https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz"],
+        )
+        self.assertTrue(os.access(self.dest / "shellcheck", os.X_OK))
+        self.assertIn("shellcheck-from-archive", result.stdout)
+
+    def test_arm64_downloads_the_aarch64_release(self):
+        self.install(STUB_UNAME_M="aarch64")
+        self.assertEqual(
+            self.downloads(),
+            ["https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.aarch64.tar.xz"],
+        )
+
+    def test_rejects_an_archive_that_is_not_the_release(self):
+        result = self.install()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("::error title=shellcheck::", result.stderr)
+        self.assertIn("the download is not the pinned release", result.stderr)
+        self.assertFalse((self.dest / "shellcheck").exists())
+
+    def test_unsupported_platform_fails_before_any_download(self):
+        result = self.install(STUB_UNAME_S="Darwin", STUB_UNAME_M="arm64")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("::error title=shellcheck::", result.stderr)
+        self.assertIn("Darwin-arm64", result.stderr)
+        self.assertEqual(self.downloads(), [])
+        self.assertFalse((self.dest / "shellcheck").exists())
 
 
 class DocumentationTest(unittest.TestCase):

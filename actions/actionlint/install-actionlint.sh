@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# Installs upstream rhysd/actionlint and the shellcheck it runs into DIR. Each
-# archive is checked against a SHA-256 before it is unpacked: pinned below, or
-# for an actionlint release this table does not know, one the caller supplies.
-# A release with neither fails before any download.
+# Installs upstream rhysd/actionlint and the shellcheck it runs into DIR. The
+# actionlint archive is checked against a SHA-256 before it is unpacked: pinned
+# below, or for a release this table does not know, one the caller supplies. A
+# release with neither fails before any download.
 #
 # The checksum never comes from the release being downloaded: a checksums file
 # published beside an archive changes with it.
-#
-# The shellcheck release is pinned because actionlint runs whichever one it is
-# given and its findings follow that version. Hosted runner images range from
-# 0.8.0 to 0.11.0.
 #
 # Usage: ACTIONLINT_VERSION=X.Y.Z ACTIONLINT_SHA256=HEX install-actionlint.sh DIR
 # Both variables may be empty; an empty version selects default_version.
@@ -20,7 +16,6 @@ version=${ACTIONLINT_VERSION:-}
 supplied_sha256=${ACTIONLINT_SHA256:-}
 
 default_version=1.7.12
-shellcheck_version=0.11.0
 
 # A caller's value can reach the message, and a workflow command ends at a line
 # break, so the message is escaped the way run-actionlint.sh escapes a finding.
@@ -65,13 +60,9 @@ platform="$(uname -s)-$(uname -m)"
 case "$platform" in
   Linux-x86_64)
     actionlint_platform=linux_amd64
-    shellcheck_platform=linux.x86_64
-    shellcheck_sha256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     ;;
   Linux-aarch64 | Linux-arm64)
     actionlint_platform=linux_arm64
-    shellcheck_platform=linux.aarch64
-    shellcheck_sha256=12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588
     ;;
   *)
     fail "the actionlint job runs on Linux x86_64 and arm64 runners, not ${platform}; pass a Linux label as runs-on"
@@ -94,14 +85,14 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fetch_verified "https://github.com/rhysd/actionlint/releases/download/v${version}/${archive}" \
   "$expected_sha256" "$work/actionlint.tar.gz"
-fetch_verified "https://github.com/koalaman/shellcheck/releases/download/v${shellcheck_version}/shellcheck-v${shellcheck_version}.${shellcheck_platform}.tar.xz" \
-  "$shellcheck_sha256" "$work/shellcheck.tar.xz"
+# Into the work directory first, so a shellcheck that fails its checksum leaves
+# DIR without actionlint as well.
+bash "$(dirname "${BASH_SOURCE[0]}")/../shellcheck/install-shellcheck.sh" "$work/shellcheck-bin" >/dev/null
 
 tar -xzf "$work/actionlint.tar.gz" -C "$work" actionlint
-tar -xJf "$work/shellcheck.tar.xz" -C "$work" --strip-components=1 "shellcheck-v${shellcheck_version}/shellcheck"
 
 mkdir -p "$dest"
-install -m 0755 "$work/actionlint" "$work/shellcheck" "$dest/"
+install -m 0755 "$work/actionlint" "$work/shellcheck-bin/shellcheck" "$dest/"
 
 echo "Installed ${archive} (sha256 ${expected_sha256})"
 "$dest/actionlint" -version

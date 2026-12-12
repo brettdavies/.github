@@ -44,7 +44,7 @@ if grep -qE '^actions/plan-frontmatter/' <<<"$staged"; then
   fi
 fi
 
-if grep -qE '^(actions/actionlint/|README\.md$)' <<<"$staged"; then
+if grep -qE '^(actions/actionlint/|actions/shellcheck/|README\.md$)' <<<"$staged"; then
   if command -v python3 >/dev/null 2>&1; then
     python3 -B -m unittest discover -s actions/actionlint -p 'test_*.py'
   else

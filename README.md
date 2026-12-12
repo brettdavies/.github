@@ -30,6 +30,7 @@ GitHub requires reusable workflows in `.github/workflows/`. Since this repo *is*
       lint.yml              # internal: actionlint on push/PR
   actions/
     actionlint/             # composite action behind lint-basics.yml's actionlint job
+    shellcheck/             # composite action that installs the pinned shellcheck, used by every shellcheck run
     plan-frontmatter/       # composite action behind lint-basics.yml's plans job
 ```
 
@@ -820,7 +821,8 @@ jobs:
 ### `lint-basics.yml`
 
 actionlint and markdownlint for any repository, with opt-in shellcheck, plan frontmatter, and workflow concurrency jobs.
-A job that is off reports skipped, which a ruleset counts as passing.
+A job that is off reports skipped, which a ruleset counts as passing. The shellcheck job, like `rust-ci.yml`'s
+Shellcheck job, runs shellcheck 0.12.0 from the `actions/shellcheck` action, not the runner image's release.
 
 |                                 |                              |
 | ------------------------------- | ---------------------------- |
@@ -863,7 +865,7 @@ jobs:
 #### actionlint
 
 The `actionlint` job runs the `actions/actionlint` composite action. It downloads upstream
-[`rhysd/actionlint`](https://github.com/rhysd/actionlint) and shellcheck 0.11.0, checks each archive against a SHA-256
+[`rhysd/actionlint`](https://github.com/rhysd/actionlint) and shellcheck 0.12.0, checks each archive against a SHA-256
 before unpacking it, and lints every workflow in the repository, reading `.github/actionlint.yaml` when there is one.
 
 | Finding                          | Annotation | Job    |
@@ -1014,8 +1016,8 @@ gh api -X PUT  repos/<owner>/<repo>/rulesets/<id> --input .github/rulesets/prote
 - `search-presence.yml` refuses a `config` path outside the repository and hands the skill the config by path, so no
   config value reaches a shell
 - The `plan-frontmatter` action downloads yq only as a pinned release whose sha256 matches before it runs
-- The `actionlint` action unpacks actionlint and shellcheck only after each archive matches a sha256 that did not come
-  from the same download, and fails before downloading a release with no known checksum
+- The `actionlint` and `shellcheck` actions unpack an archive only after it matches a sha256 that did not come from the
+  same download, and the `actionlint` action fails before downloading a release with no known checksum
 - Tag format validation in finalize-release (`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 - Per-job permission narrowing inside reusable workflows
 
