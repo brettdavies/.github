@@ -781,6 +781,11 @@ The skill reads the site's `search-presence.toml` itself: it audits the config's
 hosts, reads its `sitemaps` when robots.txt declares none, and blocks at its `fail_on` level, so call the workflow once
 the deployment is live at that origin. The audit sends the skill's own User-Agent and only reads the site.
 
+The gate blocks from its first run in a deploy workflow, so make that first run a known green one. Before the deploy job
+`needs` the gate, call the workflow once from a `workflow_dispatch` workflow and confirm that run passes. A green local
+audit does not settle it. The runner fetches from a datacenter address, and a site whose bot protection weighs the
+requesting network can challenge or refuse the runner while it serves a workstation.
+
 The gate submits nothing, reads no search-engine data, and keeps no state between runs. Submission to Bing and IndexNow,
 Google index state and the Request indexing queue, trends, and the per-site issue run locally once the deployment is
 live; the search-presence skill's documentation covers that run.
@@ -1009,7 +1014,7 @@ gh api -X PUT  repos/<owner>/<repo>/rulesets/<id> --input .github/rulesets/prote
 
 ## Security
 
-- All third-party actions are SHA-pinned (except `dtolnay/rust-toolchain@stable`)
+- All third-party actions are SHA-pinned
 - No `secrets: inherit` — secrets are passed explicitly
 - All `${{ }}` expressions in `run:` blocks use `env:` indirection (zero direct interpolation)
 - Input validation: `crate` and `bin` are validated with `[a-zA-Z0-9_-]+` regex

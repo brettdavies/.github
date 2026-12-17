@@ -9,6 +9,10 @@
 # the trend report, and the per-site issue run on a workstation once the
 # deployment is live.
 #
+# Before a deploy job needs this one, get a green run of it on GitHub's
+# runners; README.md's search-presence.yml section says why a green local
+# audit is not enough.
+#
 # Caller example:
 #   jobs:
 #     search-presence:
