@@ -94,7 +94,9 @@ jobs:
             // Glob to anchored RegExp. `*` and `?` stay inside one segment,
             // `**/` spans directories, `**` elsewhere matches anything. A
             // trailing `/` leaves the end unanchored so the directory's
-            // contents match; anything else must match the whole path.
+            // contents match; anything else must match the whole path. The
+            // `s` flag lets `.` match a newline or other line terminator,
+            // which a git path may hold.
             const globToRegExp = (p) => {
               let re = '';
               for (let i = 0; i < p.length; i++) {
@@ -112,7 +114,7 @@ jobs:
                   re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
                 }
               }
-              return new RegExp('^' + re + (p.endsWith('/') ? '' : '$'));
+              return new RegExp('^' + re + (p.endsWith('/') ? '' : '$'), 's');
             };
             const matchers = allPatterns.map(globToRegExp);
             const forbidden = files
