@@ -403,11 +403,18 @@ jobs:
         timeout-minutes: 1 # slowest healthy run: 1 s
         uses: brettdavies/.github/actions/shellcheck@main
 
+      # scripts/hooks/ holds extensionless hooks beside data and docs files, so
+      # a file there is linted only when its shebang names a shell ShellCheck
+      # reads.
       - name: Run shellcheck
         run: |
+          shebang='^#!.*[/ ](ba|da|k)?sh([[:space:]]|$)'
           mapfile -t shell_files < <({
             git ls-files '*.sh' 2>/dev/null
-            git ls-files 'scripts/hooks/*' 2>/dev/null
+            git ls-files -z 'scripts/hooks/*' 2>/dev/null | while IFS= read -r -d '' f; do
+              first=$(head -n 1 -- "$f")
+              if [[ $first =~ $shebang ]]; then printf '%s\n' "$f"; fi
+            done
           } | sort -u)
           if [ ${#shell_files[@]} -eq 0 ]; then
             echo "No tracked shell scripts found. Skipping."
