@@ -1009,7 +1009,7 @@ gh api -X PUT  repos/<owner>/<repo>/rulesets/<id> --input .github/rulesets/prote
 
 ## Security
 
-- All third-party actions are SHA-pinned (except `dtolnay/rust-toolchain@stable`)
+- All third-party actions are SHA-pinned
 - No `secrets: inherit` — secrets are passed explicitly
 - All `${{ }}` expressions in `run:` blocks use `env:` indirection (zero direct interpolation)
 - Input validation: `crate` and `bin` are validated with `[a-zA-Z0-9_-]+` regex
