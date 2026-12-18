@@ -74,15 +74,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # rustup applies a rust-toolchain file over its default toolchain, so
+      # where the caller has one, the file's toolchain is the one installed.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
-        with:
-          targets: ${{ matrix.target }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f rust-toolchain.toml ] || [ -f rust-toolchain ]; then
+            rustup toolchain install --no-self-update
+          else
+            rustup toolchain install stable --profile minimal --no-self-update
+            rustup default stable
+          fi
+          rustc --version
 
-      # dtolnay/rust-toolchain honors a consumer's rust-toolchain.toml channel
-      # but installs only the host default target, so the matrix target is
-      # re-added explicitly. Skipped for cross rows, whose docker image carries
-      # its own pre-configured toolchain.
+      # rustup installs the host target and the targets a rust-toolchain file
+      # lists, no others, so the matrix target is added explicitly. Skipped for
+      # cross rows, whose docker image carries its own pre-configured toolchain.
       - name: Ensure target installed
         if: matrix.cross != true
         run: rustup target add ${{ matrix.target }}

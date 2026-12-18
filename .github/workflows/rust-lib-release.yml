@@ -129,8 +129,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      # rustup applies a rust-toolchain file over its default toolchain, so
+      # where the caller has one, the file's toolchain is the one installed.
+      - &install-rust
+        name: Install Rust
+        run: |
+          set -euo pipefail
+          if [ -f rust-toolchain.toml ] || [ -f rust-toolchain ]; then
+            rustup toolchain install --no-self-update
+          else
+            rustup toolchain install stable --profile minimal --no-self-update
+            rustup default stable
+          fi
+          rustc --version
 
       # A dry run uploads nothing and needs no token; the trusted-publishing
       # exchange is skipped so a rehearsal from an unregistered workflow still
@@ -166,8 +177,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - *install-rust
 
       - name: Locate the crate's changelog
         id: changelog-path
