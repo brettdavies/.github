@@ -75,11 +75,11 @@ the toolchain the file names, with its components; any other caller builds on `t
 
 Three inputs change how a run goes rather than adding a check. Each defaults to the run described above.
 
-| Input                  | Default | What it does                                                                                                                                                                                                                                                                                                                             |
-| ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jobs` (string)        | `all`   | A JSON array of the job ids to run, such as `'["fmt-clippy","tests"]'`; `'[]'` runs none. A job runs only when its own input turns it on, `docs_only` is false, and `jobs` names it. An id the workflow does not have fails `ci / Inputs`, which a ruleset should require.                                                               |
-| `warm_cache` (bool)    | `false` | Builds what each check compiles without running it (`--no-run` tests, `cargo check` for clippy), and saves each cache only when its job succeeds; jobs that keep no Rust cache skip. Pass it on push, from a caller job of its own (`warm:` below), so its checks report as `warm / <job>` and never under a required `ci / <job>` name. |
-| `test_runner` (string) | `cargo` | `nextest` runs `Fmt, clippy` and `Tests` in place of `Fmt, clippy, test`. `Tests` installs cargo-nextest at `nextest_version` (required), then runs `cargo nextest run --profile ci` and `cargo test --doc`; the `ci` profile comes from the caller's `.config/nextest.toml`.                                                            |
+| Input                  | Default | What it does                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `jobs` (string)        | `all`   | A JSON array of the job ids to run, such as `'["fmt-clippy","tests"]'`; `'[]'` runs none. A job runs only when its own input turns it on, `docs_only` is false, and `jobs` names it. An id the workflow does not have fails `ci / Inputs`, which a ruleset should require.                                                                             |
+| `warm_cache` (bool)    | `false` | Builds what each check compiles without running it (`--no-run` tests, `cargo check` for clippy), and saves each cache only when its job succeeds; jobs that keep no Rust cache skip. Pass it outside pull requests, from a caller job of its own (`warm:` below), so its checks report as `warm / <job>` and never under a required `ci / <job>` name. |
+| `test_runner` (string) | `cargo` | `nextest` runs `Fmt, clippy` and `Tests` in place of `Fmt, clippy, test`. `Tests` installs cargo-nextest at `nextest_version` (required), then runs `cargo nextest run --profile ci` and `cargo test --doc`; the `ci` profile comes from the caller's `.config/nextest.toml`.                                                                          |
 
 The `ci` profile can be as small as this, in the caller's `.config/nextest.toml`:
 
@@ -136,15 +136,17 @@ jobs:
       workflow_concurrency: true
 ```
 
-**Caller example, scoped and warmed:** a scope job names the jobs a change needs, and push runs fill the caches from a
-caller job of their own. `if: ${{ !cancelled() }}` keeps the call running when the scope job fails, and `|| 'all'` then
-runs every job, since a failed job's outputs are empty.
+**Caller example, scoped and warmed:** a scope job names the jobs a change needs, and warm runs fill the caches from a
+caller job of their own. A warm run is a push to `dev` or a dispatch; `warm-dispatch.yml` dispatches one on `main` once
+a release is marked latest, so a release merge starts no run beside the release's own. `if: ${{ !cancelled() }}` keeps
+the call running when the scope job fails, and `|| 'all'` then runs every job, since a failed job's outputs are empty.
 
 ```yaml
 on:
   pull_request:
   push:
-    branches: [dev, main]
+    branches: [dev]
+  workflow_dispatch:
 jobs:
   ci:
     needs: scope
@@ -155,7 +157,7 @@ jobs:
       test_runner: nextest
       nextest_version: 0.9.150
   warm:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     uses: brettdavies/.github/.github/workflows/rust-ci.yml@main
     with:
       warm_cache: true
