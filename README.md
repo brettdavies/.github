@@ -326,7 +326,7 @@ permissions:
 jobs:
   dispatch:
     if: github.event_name == 'push'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
@@ -811,7 +811,7 @@ permissions:
   contents: read
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - run: <deploy the site>
   search-presence:

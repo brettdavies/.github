@@ -17,7 +17,7 @@ jobs:
   # Guards the one concurrency mistake actionlint cannot model: a group keyed
   # only on caller context, which puts a reusable and its caller in one group.
   concurrency-namespacing:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,7 +27,7 @@ jobs:
   # A skipped job reports under its raw `name:` text, so an expression there
   # renames the check and a ruleset waits on a name that never reports.
   workflow-job-names:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +37,7 @@ jobs:
   # Holds every shared workflow's macOS runner label to the one in
   # .github/runner-labels.env, so the workflows move to a new image together.
   runner-labels:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,7 +47,7 @@ jobs:
   # Holds the pre-tag build check to the rows the release builds. A row missing
   # from the check fails no run, so only this comparison reports it.
   release-matrix-parity:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +58,7 @@ jobs:
   # run's ref names the branch, and no run in this repository releases, so only
   # this check reports a step that reads it.
   release-tag-source:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +69,7 @@ jobs:
   # whose heading is gone at the top of the page, so only this check reports
   # a renamed one.
   release-error-docs:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +79,7 @@ jobs:
   # Holds the search-presence gate to the permission, token, and exit
   # properties that no run in this repository exercises.
   search-presence-contract:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,7 +90,7 @@ jobs:
   # caller's CI, against that repository's caches, so only this check reports
   # a change that deletes the entry the next run restores.
   rust-cache-prune-contract:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,7 +100,7 @@ jobs:
   # Holds rust-ci's `jobs` input to its jobs: no caller run fails when a job
   # stops reading the input or the validated id list drifts from the job ids.
   rust-ci-jobs:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +112,7 @@ jobs:
   # a missing token, or a job that takes its caller's write grant until the day
   # it matters, so only this check reports one.
   cargo-binstall:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,7 +123,7 @@ jobs:
   # so this job runs the checker's tests, the pinned yq download, and the
   # action itself from the PR's tree, on a passing and a failing plan.
   plan-frontmatter:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,16 +167,14 @@ jobs:
 
   # Lint-basics callers reach the actionlint action only through @main, so this
   # job runs the action, the real downloads, and the unit tests from the PR's
-  # tree, on both architectures with pinned checksums and on the image a caller
-  # gets by default.
+  # tree, on both architectures with pinned checksums, and on x86_64 on the
+  # image a caller gets by default.
   actionlint-action:
     name: actionlint-action (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-22.04
-            older_sha256: '900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a'
           - runner: ubuntu-latest
             older_sha256: '900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a'
           - runner: ubuntu-24.04-arm
@@ -281,7 +279,7 @@ jobs:
   actionlint:
     needs: actionlint-action
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Require the action's self-test to pass
