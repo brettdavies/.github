@@ -5,9 +5,9 @@
 #
 # Minor and patch bumps batch into one PR per week; majors open individually
 # because this repo is the fleet's source of reusable workflows and an action
-# major deserves its own review. Security fixes batch per run. The 7-day
+# major deserves its own review. Security fixes batch per run. The 3-day
 # cooldown keeps a just-published action version out of the fleet until it
-# has survived a week.
+# has survived three days.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -18,7 +18,7 @@ updates:
       time: "09:00"
       timezone: America/Chicago
     cooldown:
-      default-days: 7
+      default-days: 3
     open-pull-requests-limit: 3
     labels:
       - dependencies
