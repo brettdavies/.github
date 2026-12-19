@@ -54,7 +54,7 @@ permissions:
 
 jobs:
   audit:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     # On the job rather than the workflow, keyed on the config: a caller may
     # call this once per site in one run, and a workflow-level group would put

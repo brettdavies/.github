@@ -184,7 +184,7 @@ jobs:
   validate-inputs:
     name: Inputs
     if: inputs.jobs != 'all' || inputs.test_runner != 'cargo' || inputs.test_partitions != 1 || inputs.anc_debug_audit
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
       KNOWN_JOBS: '["check","fmt-clippy","check-windows","audit","package-check","shellcheck","test-windows","test-macos","docs","msrv","completions","lint-stdio","workflow-concurrency","anc","tests","changelog-check"]'
@@ -246,7 +246,7 @@ jobs:
   check:
     name: Fmt, clippy, test
     if: ${{ inputs.test_runner != 'nextest' && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'check')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
       TOOLCHAIN_COMPONENTS: rustfmt,clippy
@@ -306,7 +306,7 @@ jobs:
   fmt-clippy:
     name: Fmt, clippy
     if: ${{ inputs.test_runner == 'nextest' && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'fmt-clippy')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
       TOOLCHAIN_COMPONENTS: rustfmt,clippy
@@ -341,7 +341,7 @@ jobs:
     name: Security audit
     # The audit keeps no Rust cache, so a warm run has nothing for it to build.
     if: ${{ !inputs.warm_cache }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
       matrix:
@@ -369,7 +369,7 @@ jobs:
   package-check:
     name: Package check
     if: ${{ !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'package-check')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -394,7 +394,7 @@ jobs:
   shellcheck:
     name: Shellcheck
     if: ${{ !inputs.docs_only && !inputs.warm_cache && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'shellcheck')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -466,7 +466,7 @@ jobs:
   docs:
     name: Doc build
     if: ${{ inputs.docs && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'docs')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -484,7 +484,7 @@ jobs:
   msrv:
     name: MSRV
     if: ${{ inputs.msrv && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'msrv')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -522,7 +522,7 @@ jobs:
   completions:
     name: Completions freshness
     if: ${{ inputs.completions && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'completions')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -544,12 +544,12 @@ jobs:
       - name: Verify completions match the CLI definition
         run: bash scripts/generate-completions.sh --check
 
-  # Noble's apt ripgrep is built with PCRE2 and jammy's is not, so a script
-  # that searches with `--pcre2` gets an error from rg on ubuntu-22.04.
+  # A script that searches with `--pcre2` needs an apt ripgrep built with
+  # PCRE2: ubuntu-26.04's is, and jammy's is not.
   lint-stdio:
     name: Output discipline
     if: ${{ inputs.lint_stdio && !inputs.docs_only && !inputs.warm_cache && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'lint-stdio')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -573,7 +573,7 @@ jobs:
   workflow-concurrency:
     name: Workflow concurrency
     if: ${{ inputs.workflow_concurrency && !inputs.docs_only && !inputs.warm_cache && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'workflow-concurrency')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -593,7 +593,7 @@ jobs:
   anc:
     name: Agent-native audit
     if: ${{ inputs.anc_version != '' && !inputs.docs_only && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'anc')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     # cargo binstall gets this job's token, so the job caps it at read
     # whatever the caller grants.
@@ -752,7 +752,7 @@ jobs:
   tests:
     name: Tests
     if: inputs.test_runner == 'nextest'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # cargo binstall gets this job's token, so the job caps it at read
     # whatever the caller grants.
@@ -839,7 +839,7 @@ jobs:
   changelog-check:
     name: Changelog
     if: ${{ !inputs.warm_cache && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && (inputs.jobs == 'all' || contains(fromJSON(inputs.jobs), 'changelog-check')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
