@@ -278,8 +278,7 @@ always has them, and at once for a prebuilt formula, which installs the release'
 
 Both darwin rows build on `macos-15`, `x86_64-apple-darwin` cross-built beside the native arm64 row. Every shared
 workflow takes its macOS and Ubuntu runner labels from `.github/runner-labels.env`; to move them all to a new image,
-change a line there and run `scripts/check-runner-labels.sh --fix`, and the lint job fails any label left behind. The
-Linux release build rows choose their image apart from that pin.
+change a line there and run `scripts/check-runner-labels.sh --fix`, and the lint job fails any label left behind.
 `macos_deployment_target` (default `15.0`) is set as `MACOSX_DEPLOYMENT_TARGET` for the whole build, so the C code a
 build script compiles declares the same oldest macOS as the Rust code. After each darwin build, a step reads the macOS
 version the binary and every `.a` and `.o` under its build directory declare, and fails, naming each file, when one is
