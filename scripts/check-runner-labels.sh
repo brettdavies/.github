@@ -12,10 +12,10 @@
 # the release, and its pre-tag check across different images. One file holds
 # each label; this guard holds every occurrence to it.
 #
-# Three kinds of Ubuntu line choose their image apart from the pin, so the
-# guard skips them: matrix `os:` rows (the Linux release build rows), the
-# actionlint-action leg on `runner: ubuntu-latest` (the image a caller gets by
-# default), and `printf` lines (sample workflows the actionlint action lints).
+# Two kinds of Ubuntu line choose their image apart from the pin, so the guard
+# skips them: the actionlint-action leg on `runner: ubuntu-latest` (the image a
+# caller gets by default), and `printf` lines (sample workflows the actionlint
+# action lints).
 #
 # Usage: scripts/check-runner-labels.sh [--fix]
 #   --fix rewrites every label it checks to the value in the source file.
@@ -45,7 +45,7 @@ label='macos-(latest|[0-9]+(\.[0-9]+)?(-(intel|large|xlarge))?)'
 # A hosted Ubuntu label: `ubuntu-latest` or a version, with an optional `-arm`.
 # `ubuntu-slim` and Docker tags such as `ubuntu:26.04` never match.
 export UBUNTU_LABEL='\bubuntu-(latest|[0-9]+\.[0-9]+)(-arm)?\b'
-export UBUNTU_SKIP='^\s*-?\s*os:|^\s*-?\s*runner:\s*ubuntu-latest\b|\bprintf\b'
+export UBUNTU_SKIP='^\s*-?\s*runner:\s*ubuntu-latest\b|\bprintf\b'
 export UBUNTU_RUNNER=$ubuntu
 files=(.github/workflows/*.yml README.md)
 

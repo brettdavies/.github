@@ -292,19 +292,19 @@ jobs:
         # skipped, taking publish-crate / release / homebrew with it (see
         # agentnative-cli's failed v0.3.1 release run on 2026-05-04).
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-26.04
             target: x86_64-unknown-linux-gnu
             cross: true
             soft_fail: false
-          - os: ubuntu-22.04
+          - os: ubuntu-26.04
             target: aarch64-unknown-linux-gnu
             cross: true
             soft_fail: false
-          - os: ubuntu-22.04
+          - os: ubuntu-26.04
             target: x86_64-unknown-linux-musl
             cross: true
             soft_fail: true
-          - os: ubuntu-22.04
+          - os: ubuntu-26.04
             target: aarch64-unknown-linux-musl
             cross: true
             soft_fail: true
