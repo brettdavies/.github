@@ -260,6 +260,10 @@ publishes with `cargo publish --no-verify`, which compiles nothing. The caller r
 which runs `cargo publish --dry-run --workspace`, on pull requests into the branch it tags, so the compile the publish
 skips has passed on that tree.
 
+The four Linux rows are cross rows, so the image's glibc, not the runner's, sets the oldest glibc the gnu binaries run
+on. `Build release` runs each cross-rs 0.2.5 image by digest through `CROSS_TARGET_<TRIPLE>_IMAGE`, which overrides an
+`image` a caller's `Cross.toml` names for that target; moving `cross --version` moves the digests with it.
+
 On a cross row, `cross` asks `cargo metadata` on the host before it starts its image, and builds on the host when that
 call fails. The row runs `cargo fetch --locked` first, and fails whenever `cross` prints its fallback note, even when
 the host build passes, since that build links against the runner's libraries rather than the image's.
