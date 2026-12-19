@@ -57,7 +57,7 @@ env:
 jobs:
   validate-inputs:
     name: Validate inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Validate crate name and tag prefix
@@ -76,7 +76,7 @@ jobs:
 
   check-version:
     needs: validate-inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +107,7 @@ jobs:
 
   audit:
     needs: validate-inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
       matrix:
@@ -121,7 +121,7 @@ jobs:
 
   publish-crate:
     needs: [check-version, audit]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       id-token: write
@@ -170,7 +170,7 @@ jobs:
   release:
     needs: publish-crate
     if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write

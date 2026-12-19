@@ -118,7 +118,7 @@ env:
 jobs:
   validate-inputs:
     name: Validate inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -231,7 +231,7 @@ jobs:
 
   check-version:
     needs: validate-inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -256,7 +256,7 @@ jobs:
 
   audit:
     needs: validate-inputs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
       matrix:
@@ -584,7 +584,7 @@ jobs:
   sbom:
     needs: validate-inputs
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -642,7 +642,7 @@ jobs:
   attest:
     needs: [build, sbom, check-version, audit]
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Download the build's artifacts
@@ -694,7 +694,7 @@ jobs:
   publish-crate:
     needs: [build, sbom, check-version, audit, attest]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.check-version.result == 'success' && needs.audit.result == 'success' && ((inputs.attest && needs.sbom.result == 'success' && needs.attest.result == 'success') || (!inputs.attest && needs.sbom.result == 'skipped' && needs.attest.result == 'skipped')) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       id-token: write
@@ -789,7 +789,7 @@ jobs:
   release:
     needs: [validate-inputs, build, publish-crate]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.publish-crate.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write
@@ -879,7 +879,7 @@ jobs:
   verify-attestations:
     needs: [validate-inputs, release]
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -953,7 +953,7 @@ jobs:
   homebrew:
     needs: [validate-inputs, release, verify-attestations]
     if: ${{ !cancelled() && needs.release.result == 'success' && (needs.verify-attestations.result == 'success' || (!inputs.attest && needs.verify-attestations.result == 'skipped')) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Dispatch Homebrew formula update

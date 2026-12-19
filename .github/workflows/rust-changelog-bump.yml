@@ -50,7 +50,7 @@ jobs:
   surface:
     name: Surface growth needs a minor section
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       # The checkout is GitHub's test merge of the PR into its base, so its

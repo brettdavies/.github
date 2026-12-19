@@ -45,7 +45,7 @@ jobs:
     # A pull request's ref holds only that pull request's caches, which
     # pr-cache-cleanup.yml deletes when it closes.
     if: startsWith(github.ref, 'refs/heads/')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     # contents: read is for the branch head read; job-level permissions replace
     # the workflow's, so it has to sit beside actions: write.
