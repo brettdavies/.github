@@ -780,7 +780,9 @@ audit that cannot finish fails the job too, with a line in the summary saying so
 
 The skill reads the site's `search-presence.toml` itself: it audits the config's `origin`, leaves out its `private`
 hosts, reads its `sitemaps` when robots.txt declares none, and blocks at its `fail_on` level, so call the workflow once
-the deployment is live at that origin. The audit sends the skill's own User-Agent and only reads the site.
+the deployment is live at that origin. The audit only reads the site, and sends Googlebot's User-Agent. When the config
+sets `user_agent`, a string naming the site's own bot, the audit sends that string to the site's own hosts (the
+origin's host and the config's `hosts`) instead, so the site's logs tell the audit from real crawlers.
 
 The gate blocks from its first run in a deploy workflow, so make that first run a known green one. Before the deploy job
 `needs` the gate, call the workflow once from a `workflow_dispatch` workflow and confirm that run passes. A green local
