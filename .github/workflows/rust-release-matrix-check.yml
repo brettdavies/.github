@@ -50,6 +50,7 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            cross: true
           - os: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
             cross: true
@@ -102,7 +103,10 @@ jobs:
       - name: Cache dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ matrix.target }}
+          # A host build and a cross build of one target share no artifacts,
+          # and a row that restores the other method's entry by its exact key
+          # never saves its own, so the key names the method.
+          key: ${{ matrix.target }}${{ matrix.cross && '-cross' || '' }}
           env-vars: MACOSX_DEPLOYMENT_TARGET
           # Only a run on main saves: a release restores nothing a pull
           # request's scope holds, and those entries count against the
@@ -140,6 +144,13 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           USE_CROSS: ${{ matrix.cross }}
+          # cross 0.2.5's images by digest: the registry can move a tag, not a
+          # digest. Moving `cross --version` moves these with it. Each one
+          # overrides an `image` the caller's Cross.toml names for its target.
+          CROSS_TARGET_X86_64_UNKNOWN_LINUX_GNU_IMAGE: ghcr.io/cross-rs/x86_64-unknown-linux-gnu@sha256:9e5b39c09874bc1816c675ed11afca2c2ed6cee0c4ed2b3c1d5763c346c9ae3f
+          CROSS_TARGET_AARCH64_UNKNOWN_LINUX_GNU_IMAGE: ghcr.io/cross-rs/aarch64-unknown-linux-gnu@sha256:7f8308a8734d9fcd2ebbe9a3e4bdea74af293f0799d80c3cc341e340cda49a4c
+          CROSS_TARGET_X86_64_UNKNOWN_LINUX_MUSL_IMAGE: ghcr.io/cross-rs/x86_64-unknown-linux-musl@sha256:77db671d8356a64ae72a3e1415e63f547f26d374fbe3c4762c1cd36c7eac7b99
+          CROSS_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_IMAGE: ghcr.io/cross-rs/aarch64-unknown-linux-musl@sha256:702154f52b2d8091671aa2c84d5582d849f949977228c735ff8462f93cc0e1e4
         run: |
           set -euo pipefail
           if [ "$USE_CROSS" != "true" ]; then

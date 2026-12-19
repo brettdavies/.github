@@ -33,8 +33,10 @@
 # pull-request gate the tagged tree merged through.
 #
 # Build matrix is 7 targets: x86_64/aarch64 linux-gnu, x86_64/aarch64 linux-musl,
-# x86_64/aarch64 darwin, x86_64 windows-msvc. The two musl rows soft-fail by
-# default; set linux_musl_required: true once a consumer has verified its build.
+# x86_64/aarch64 darwin, x86_64 windows-msvc. The four Linux rows build in
+# cross's images, so the image's glibc, not the runner's, sets the oldest glibc
+# the gnu binaries run on. The two musl rows soft-fail by default; set
+# linux_musl_required: true once a consumer has verified its build.
 # Both darwin rows build on macos-15, x86_64 cross-built beside arm64, for the
 # macOS release `macos_deployment_target` names (15.0 unless set); a build
 # fails when any object it links declares a newer one.
@@ -118,7 +120,7 @@ env:
 jobs:
   validate-inputs:
     name: Validate inputs
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -231,7 +233,7 @@ jobs:
 
   check-version:
     needs: validate-inputs
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -256,7 +258,7 @@ jobs:
 
   audit:
     needs: validate-inputs
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
       matrix:
@@ -292,6 +294,7 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            cross: true
             soft_fail: false
           - os: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
@@ -360,7 +363,10 @@ jobs:
       - name: Cache dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ matrix.target }}
+          # A host build and a cross build of one target share no artifacts,
+          # and a row that restores the other method's entry by its exact key
+          # never saves its own, so the key names the method.
+          key: ${{ matrix.target }}${{ matrix.cross && '-cross' || '' }}
           env-vars: MACOSX_DEPLOYMENT_TARGET
 
       - name: Install cargo-binstall
@@ -405,6 +411,13 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           USE_CROSS: ${{ matrix.cross }}
+          # cross 0.2.5's images by digest: the registry can move a tag, not a
+          # digest. Moving `cross --version` moves these with it. Each one
+          # overrides an `image` the caller's Cross.toml names for its target.
+          CROSS_TARGET_X86_64_UNKNOWN_LINUX_GNU_IMAGE: ghcr.io/cross-rs/x86_64-unknown-linux-gnu@sha256:9e5b39c09874bc1816c675ed11afca2c2ed6cee0c4ed2b3c1d5763c346c9ae3f
+          CROSS_TARGET_AARCH64_UNKNOWN_LINUX_GNU_IMAGE: ghcr.io/cross-rs/aarch64-unknown-linux-gnu@sha256:7f8308a8734d9fcd2ebbe9a3e4bdea74af293f0799d80c3cc341e340cda49a4c
+          CROSS_TARGET_X86_64_UNKNOWN_LINUX_MUSL_IMAGE: ghcr.io/cross-rs/x86_64-unknown-linux-musl@sha256:77db671d8356a64ae72a3e1415e63f547f26d374fbe3c4762c1cd36c7eac7b99
+          CROSS_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_IMAGE: ghcr.io/cross-rs/aarch64-unknown-linux-musl@sha256:702154f52b2d8091671aa2c84d5582d849f949977228c735ff8462f93cc0e1e4
         run: |
           set -euo pipefail
           if [ "$USE_CROSS" != "true" ]; then
@@ -584,7 +597,7 @@ jobs:
   sbom:
     needs: validate-inputs
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -642,7 +655,7 @@ jobs:
   attest:
     needs: [build, sbom, check-version, audit]
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Download the build's artifacts
@@ -694,7 +707,7 @@ jobs:
   publish-crate:
     needs: [build, sbom, check-version, audit, attest]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.check-version.result == 'success' && needs.audit.result == 'success' && ((inputs.attest && needs.sbom.result == 'success' && needs.attest.result == 'success') || (!inputs.attest && needs.sbom.result == 'skipped' && needs.attest.result == 'skipped')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       id-token: write
@@ -789,7 +802,7 @@ jobs:
   release:
     needs: [validate-inputs, build, publish-crate]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.publish-crate.result == 'success' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write
@@ -879,7 +892,7 @@ jobs:
   verify-attestations:
     needs: [validate-inputs, release]
     if: ${{ inputs.attest }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -953,7 +966,7 @@ jobs:
   homebrew:
     needs: [validate-inputs, release, verify-attestations]
     if: ${{ !cancelled() && needs.release.result == 'success' && (needs.verify-attestations.result == 'success' || (!inputs.attest && needs.verify-attestations.result == 'skipped')) }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Dispatch Homebrew formula update

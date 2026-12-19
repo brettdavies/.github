@@ -53,7 +53,7 @@ permissions:
 jobs:
   scope:
     name: Change scope
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.scope.outputs.rust }}

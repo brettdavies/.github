@@ -262,6 +262,10 @@ publishes with `cargo publish --no-verify`, which compiles nothing. The caller r
 which runs `cargo publish --dry-run --workspace`, on pull requests into the branch it tags, so the compile the publish
 skips has passed on that tree.
 
+The four Linux rows are cross rows, so the image's glibc, not the runner's, sets the oldest glibc the gnu binaries run
+on. `Build release` runs each cross-rs 0.2.5 image by digest through `CROSS_TARGET_<TRIPLE>_IMAGE`, which overrides an
+`image` a caller's `Cross.toml` names for that target; moving `cross --version` moves the digests with it.
+
 On a cross row, `cross` asks `cargo metadata` on the host before it starts its image, and builds on the host when that
 call fails. The row runs `cargo fetch --locked` first, and fails whenever `cross` prints its fallback note, even when
 the host build passes, since that build links against the runner's libraries rather than the image's.
@@ -273,8 +277,9 @@ the same tag. It stays unmarked as latest until the tap publishes the formula an
 always has them, and at once for a prebuilt formula, which installs the release's own archives and has no bottles.
 
 Both darwin rows build on `macos-15`, `x86_64-apple-darwin` cross-built beside the native arm64 row. Every shared
-workflow takes its macOS runner label from `.github/runner-labels.env`; to move them all to a new image, change that
-line and run `scripts/check-runner-labels.sh --fix`, and the lint job fails any label left behind.
+workflow takes its macOS and Ubuntu runner labels from `.github/runner-labels.env`; to move them all to a new image,
+change a line there and run `scripts/check-runner-labels.sh --fix`, and the lint job fails any label left behind. The
+Linux release build rows choose their image apart from that pin.
 `macos_deployment_target` (default `15.0`) is set as `MACOSX_DEPLOYMENT_TARGET` for the whole build, so the C code a
 build script compiles declares the same oldest macOS as the Rust code. After each darwin build, a step reads the macOS
 version the binary and every `.a` and `.o` under its build directory declare, and fails, naming each file, when one is
@@ -328,7 +333,7 @@ permissions:
 jobs:
   dispatch:
     if: github.event_name == 'push'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     permissions:
       actions: write
     steps:
@@ -815,7 +820,7 @@ permissions:
   contents: read
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - run: <deploy the site>
   search-presence:
@@ -850,7 +855,7 @@ Shellcheck job, runs shellcheck 0.12.0 from the `actions/shellcheck` action, not
 | `plans`                | boolean | `false`                | Runs `basics / plans`, the [plan frontmatter](#plan-frontmatter) check                                         |
 | `plans-globs`          | string  | `docs/plans/*.md`      | Whitespace-separated glob patterns from the repository root; `**` matches any depth; each must match a file    |
 | `workflow-concurrency` | boolean | `false`                | Runs `basics / Workflow concurrency`: `scripts/check-workflow-concurrency.sh`, vendored from github-repo-setup |
-| `runs-on`              | string  | `ubuntu-latest`        | Runner label for every job                                                                                     |
+| `runs-on`              | string  | `ubuntu-26.04`         | Runner label for every job                                                                                     |
 
 `basics / actionlint` always runs. The check names assume a `basics:` caller job.
 
@@ -895,7 +900,7 @@ read a file, so a job reads it first:
 ```yaml
 jobs:
   tools:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       actionlint: ${{ steps.read.outputs.actionlint }}
     steps:

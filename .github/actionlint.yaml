@@ -1,0 +1,5 @@
+# actionlint 1.7.12 rejects these GitHub-hosted labels as unknown.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm
