@@ -266,7 +266,9 @@ skips has passed on that tree.
 
 The four Linux rows are cross rows, so the image's glibc, not the runner's, sets the oldest glibc the gnu binaries run
 on. `Build release` runs each cross-rs 0.2.5 image by digest through `CROSS_TARGET_<TRIPLE>_IMAGE`, which overrides an
-`image` a caller's `Cross.toml` names for that target; moving `cross --version` moves the digests with it.
+`image` a caller's `Cross.toml` names for that target; moving `cross --version` moves the digests with it. Both gnu
+images ship glibc 2.23, and `Check the glibc floor` fails a linux-gnu row whose binary needs a newer `GLIBC_` version,
+so the gnu binaries run on glibc 2.23 or newer.
 
 On a cross row, `cross` asks `cargo metadata` on the host before it starts its image, and builds on the host when that
 call fails. The row runs `cargo fetch --locked` first, and fails whenever `cross` prints its fallback note, even when
@@ -437,6 +439,14 @@ every job on the current version, which is safe because nothing was published. W
 warning, the cause is the runner or the image, not a passing fault: the caller's `rust-release-matrix-check.yml` caller
 reproduces it outside a release. A matrix check that fails the same way goes to an issue on `brettdavies/.github`
 quoting the warning.
+
+##### `glibc-floor`
+
+A linux-gnu row's binary needs a glibc newer than 2.23, names no `GLIBC_` version, or is missing; the step's log prints
+the version each binary needs. Nothing was published. cross's images ship glibc 2.23, so the cause is a change to the
+build itself, most often a new `cross` version or image digest in this repository. Keep images whose glibc is 2.23, or
+raise `GLIBC_FLOOR` in both release workflows to the new images' glibc, which drops support for every system older than
+it. A caller's `rust-release-matrix-check.yml` run that fails the same way goes to an issue on `brettdavies/.github`.
 
 ##### `library-wait-timeout`
 

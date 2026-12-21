@@ -439,6 +439,45 @@ jobs:
           fi
           exit "$status"
 
+      # The linux-gnu rows link against the glibc in cross's images, 2.23 on
+      # Ubuntu 16.04, so a binary that needs a newer one was linked against
+      # another image and would not start on the systems the release
+      # supports. GLIBC_FLOOR moves only with the images.
+      # scripts/check-release-matrix-parity.sh holds this step to the same
+      # text in both release workflows.
+      - name: Check the glibc floor
+        if: endsWith(matrix.target, '-linux-gnu')
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          GLIBC_FLOOR: '2.23'
+        run: |
+          set -euo pipefail
+          dir="target/${TARGET}/release"
+          mapfile -t binaries < <(find "$dir" -maxdepth 1 -type f -perm -u+x | sort)
+          if [ "${#binaries[@]}" -eq 0 ]; then
+            echo "::error title=glibc-floor::no executable under ${dir} to check. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+            exit 1
+          fi
+          bad=0
+          for bin in "${binaries[@]}"; do
+            # readelf reads an ELF of any architecture, and each glibc version
+            # the binary needs is a `Name: GLIBC_<version>` entry in its
+            # version needs.
+            needed=$(readelf --version-info --wide "$bin" | grep -oE 'Name: GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/^Name: GLIBC_//' | sort -V | tail -n 1 || true)
+            if [ -z "$needed" ]; then
+              echo "::error title=glibc-floor::${bin} names no GLIBC_ version, so this step cannot tell which glibc it needs. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+              bad=1
+              continue
+            fi
+            echo "${bin} needs glibc ${needed} (floor ${GLIBC_FLOOR})"
+            if [ "$(printf '%s\n' "$GLIBC_FLOOR" "$needed" | sort -V | tail -n 1)" != "$GLIBC_FLOOR" ]; then
+              echo "::error title=glibc-floor::${bin} needs glibc ${needed}, newer than the ${GLIBC_FLOOR} the linux-gnu binaries support, so it would not start on older systems. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+              bad=1
+            fi
+          done
+          exit "$bad"
+
       # rustc writes the deployment target into the binary, but a build
       # script's C compiler targets the runner's SDK unless
       # MACOSX_DEPLOYMENT_TARGET reaches it too. An object built for a newer
