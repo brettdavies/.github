@@ -88,6 +88,11 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           SCRIPT: ${{ inputs.script }}
+          # rust-tool-release's check-surface-bump.sh calls cargo only for
+          # `cargo metadata --no-deps`, which any toolchain answers. Under the
+          # caller's rust-toolchain.toml, rustup would first install that pin,
+          # about 10 s a run.
+          RUSTUP_TOOLCHAIN: stable
         run: |
           if [ ! -f "$SCRIPT" ]; then
             echo "::error title=Surface growth::${SCRIPT} is not in this repository. Add the surface check, or pass its path as script."
