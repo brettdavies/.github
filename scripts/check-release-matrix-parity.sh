@@ -4,8 +4,8 @@
 # Fails when the build job of `rust-release-matrix-check.yml` and the build job
 # of `rust-release.yml` differ in what decides a build's outcome: the matrix
 # rows (each row's target, runner, and cross flag), any line of the steps both
-# jobs share (installing and running `cross`, the build, and the
-# deployment-target check), or the `key` and `env-vars` of their
+# jobs share (installing and running `cross`, the build, the glibc floor
+# check, and the deployment-target check), or the `key` and `env-vars` of their
 # `Cache dependencies` steps. It also fails when either job runs
 # `Check the macOS deployment target` before `Build release`.
 #
@@ -34,6 +34,7 @@ shared_steps=(
   "Install cross"
   "Fetch crates for cross"
   "Build release"
+  "Check the glibc floor"
   "Check the macOS deployment target"
 )
 
