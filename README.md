@@ -442,11 +442,19 @@ quoting the warning.
 
 ##### `glibc-floor`
 
-A linux-gnu row's binary needs a glibc newer than 2.23, names no `GLIBC_` version, or is missing; the step's log prints
-the version each binary needs. Nothing was published. cross's images ship glibc 2.23, so the cause is a change to the
-build itself, most often a new `cross` version or image digest in this repository. Keep images whose glibc is 2.23, or
-raise `GLIBC_FLOOR` in both release workflows to the new images' glibc, which drops support for every system older than
-it. A caller's `rust-release-matrix-check.yml` run that fails the same way goes to an issue on `brettdavies/.github`.
+A linux-gnu row's binary failed the glibc check. The annotation names the binary, and the step's log prints the version
+each binary needs. Nothing was published.
+
+- **It needs a glibc newer than 2.23.** cross's images ship glibc 2.23, so the cause is a change to the build itself,
+  most often a new `cross` version or image digest in this repository. Keep images whose glibc is 2.23, or raise
+  `GLIBC_FLOOR` in both release workflows to the version the annotation names, which drops support for every system
+  older than it.
+- **It names no `GLIBC_` version.** It links glibc statically, which a linux-gnu build does only under
+  `-C target-feature=+crt-static`. Drop that flag for the target, then run the release again.
+- **No executable is under `target/<triple>/release`.** The build left its binary elsewhere.
+
+A caller's `rust-release-matrix-check.yml` run that fails in a way none of these explains goes to an issue on
+`brettdavies/.github` quoting the annotation.
 
 ##### `library-wait-timeout`
 

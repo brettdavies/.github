@@ -456,7 +456,7 @@ jobs:
           dir="target/${TARGET}/release"
           mapfile -t binaries < <(find "$dir" -maxdepth 1 -type f -perm -u+x | sort)
           if [ "${#binaries[@]}" -eq 0 ]; then
-            echo "::error title=glibc-floor::no executable under ${dir} to check. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+            echo "::error title=glibc-floor::no executable under ${dir} to check, so the build left its binary elsewhere. Nothing was published. Open an issue on brettdavies/.github quoting this line. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
             exit 1
           fi
           bad=0
@@ -466,13 +466,13 @@ jobs:
             # version needs.
             needed=$(readelf --version-info --wide "$bin" | grep -oE 'Name: GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/^Name: GLIBC_//' | sort -V | tail -n 1 || true)
             if [ -z "$needed" ]; then
-              echo "::error title=glibc-floor::${bin} names no GLIBC_ version, so this step cannot tell which glibc it needs. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+              echo "::error title=glibc-floor::${bin} names no GLIBC_ version, so it links glibc statically, which a linux-gnu build does only under -C target-feature=+crt-static. Nothing was published. Drop +crt-static for ${TARGET}, then rerun. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
               bad=1
               continue
             fi
             echo "${bin} needs glibc ${needed} (floor ${GLIBC_FLOOR})"
             if [ "$(printf '%s\n' "$GLIBC_FLOOR" "$needed" | sort -V | tail -n 1)" != "$GLIBC_FLOOR" ]; then
-              echo "::error title=glibc-floor::${bin} needs glibc ${needed}, newer than the ${GLIBC_FLOOR} the linux-gnu binaries support, so it would not start on older systems. Nothing was published. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
+              echo "::error title=glibc-floor::${bin} needs glibc ${needed}, newer than the ${GLIBC_FLOOR} floor, so it would not start on systems with an older glibc. Nothing was published. To keep ${GLIBC_FLOOR}, build in images whose glibc is ${GLIBC_FLOOR}. To ship ${needed} as the minimum, raise GLIBC_FLOOR to ${needed} in both release workflows of brettdavies/.github. See https://github.com/brettdavies/.github/blob/main/README.md#glibc-floor"
               bad=1
             fi
           done
