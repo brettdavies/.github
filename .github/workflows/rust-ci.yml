@@ -639,7 +639,7 @@ jobs:
       - name: Install cargo-binstall
         if: env.RUN_AUDIT == 'true'
         timeout-minutes: 1 # slowest healthy run: 1 s
-        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
 
       # install-prebuilt installs a prebuilt binary only and is shared with
       # Install cargo-nextest. A stalled release-asset check costs binstall
@@ -784,7 +784,7 @@ jobs:
       - name: Install cargo-binstall
         if: env.RUN_STEPS == 'true' && !inputs.warm_cache
         timeout-minutes: 1 # slowest healthy run: 1 s
-        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
 
       # binstall's source fallback, which install-prebuilt disables, would
       # also run cargo install without --locked, which nextest refuses to
