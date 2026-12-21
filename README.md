@@ -201,6 +201,8 @@ Fails a pull request whose CLI surface grows while its `## Changelog` block name
 addition cannot ship as a patch by being filed under `### Changed`. The caller's script decides what the surface is and
 how the block is read; it is called as `<script> check <base-tree> <head-tree> <pr-body-file>` and exits 0 (pass), 1
 (grew without the section), or 2 (unreadable tree). The base tree holds only `surface_paths`, taken from the PR's base.
+The script runs with `RUSTUP_TOOLCHAIN=stable`, so a cargo call uses the runner's stable toolchain rather than the
+caller's `rust-toolchain.toml` pin.
 
 |                                 |                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
